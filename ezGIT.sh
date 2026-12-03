@@ -559,7 +559,7 @@ function f_git_pull_recursive {
               echo -n " > "
         f_c1; echo       "$__RC_OS__"
         f_rc; echo
-              echo    "Finished!"
+              echo    " > Finished!"
 
       f_horizontal_line
 }
@@ -618,7 +618,7 @@ function f_git_push_recursive {
               echo -n " > "
         f_c1; echo       "$__RC_OS__"
         f_rc; echo
-              echo    "Finished!"
+              echo    " > Finished!"
 
       f_horizontal_line
 }
@@ -680,7 +680,7 @@ function f_git_status_recursive {
 
       f_talk; echo "git status (to all repositories) at:"
               echo " > $__RC_OS__"
-              echo "Finished!"
+              echo " > Finished!"
 
       f_horizontal_line
 
