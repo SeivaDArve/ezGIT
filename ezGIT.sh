@@ -3031,6 +3031,10 @@ elif [ $1 == "," ]; then
       echo "ezGIT: Switch Back-n-Forward between 2 branches"
       git checkout
 
+   elif [ $2 == "...." ]; then
+      # There are branches on the Origin that may not be available locally. So this option Downloads branches from the origin or it hides the locall ones we are not currently working on
+      f_talk; echo "uDev: Ver branches da origem e escolher quais desses apresentar localmente"
+
    elif [ $2 == "h" ]; then
       echo "Help: Telling what options there are for branches"
       echo
