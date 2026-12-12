@@ -1570,6 +1570,273 @@ function f_correct_remote_branches_URL_from_http_to_https {
               git remote -v
 }
 
+function f_pick_n_choose_about_remote_branches_from_the_origin_to_hide_and_show_locally {
+   #!/usr/bin/env bash
+
+   set -euo pipefail
+
+   # ============================================================
+   # Função: verificar dependências necessárias
+   # ============================================================
+   function f_check_dependencies() {
+      local v_cmd
+
+      for v_cmd in git fzf; do
+         # command -v verifica se o comando existe e está disponível
+         # no PATH do sistema.
+         if ! command -v "$v_cmd" >/dev/null 2>&1; then
+            echo "Erro: $v_cmd não está instalado."
+            exit 1
+         fi
+      done
+   }
+
+   # ============================================================
+   # Função: verificar se estamos dentro de um repositório Git
+   # ============================================================
+   function f_check_git_repository() {
+
+      # rev-parse --is-inside-work-tree confirma se estamos
+      # dentro de uma working tree de um repositório Git.
+      if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+         echo "Erro: não estás dentro de um repositório Git."
+         exit 1
+      fi
+   }
+
+   # ============================================================
+   # Função: atualizar informação dos ramos remotos
+   # ============================================================
+   function f_fetch_branches() {
+
+      echo "A atualizar informação dos ramos remotos..."
+
+      # fetch atualiza as referências remotas sem alterar
+      # os ficheiros da working tree nem fazer merge.
+      #
+      # --prune elimina referências remotas locais que já não
+      # existem na origem (origin).
+      #
+      # IMPORTANTE: não elimina ramos locais nem ramos no servidor.
+      git fetch --prune
+   }
+
+   # ============================================================
+   # Função: obter ramos remotos de origin
+   # ============================================================
+   function f_get_remote_branches() {
+
+      # for-each-ref lista referências Git.
+      # refs/remotes/origin limita a pesquisa aos ramos remotos
+      # associados à origem origin.
+      #
+      # %(refname:short) apresenta apenas o nome simplificado.
+      #
+      # grep -v exclui origin/HEAD, que é apenas uma referência
+      # simbólica para o ramo principal da origem.
+      #
+      # sed remove o prefixo origin/ dos nomes apresentados.
+
+      mapfile -t v_remote_branches < <(
+         git for-each-ref --format='%(refname:short)' refs/remotes/origin |
+         grep -v '^origin/HEAD$' |
+         sed 's#^origin/##'
+      )
+   }
+
+   # ============================================================
+   # Função: obter ramos locais
+   # ============================================================
+   function f_get_local_branches() {
+
+      # refs/heads contém todos os ramos existentes localmente.
+      # mapfile transforma cada linha de saída num elemento do array.
+
+      mapfile -t v_local_branches < <(
+         git for-each-ref --format='%(refname:short)' refs/heads
+      )
+   }
+
+   # ============================================================
+   # Função: selecionar ramos que queremos manter
+   # ============================================================
+   function f_select_branches() {
+
+      # printf apresenta os ramos, um por linha.
+      #
+      # fzf --multi permite selecionar vários elementos.
+      # --height define a altura do menu.
+      # --border apresenta uma moldura.
+      # --prompt define o texto apresentado no menu.
+      # --header apresenta instruções de utilização.
+      #
+      # TAB seleciona/desseleciona.
+      # ENTER confirma.
+      # ESC cancela.
+
+      v_selected_branches=$(
+         printf '%s\n' "${v_remote_branches[@]}" |
+         fzf --multi \
+            --height=80% \
+            --border \
+            --prompt="Ramos a manter localmente > " \
+            --header="TAB: selecionar | ENTER: confirmar | ESC: cancelar"
+      ) || {
+         echo "Operação cancelada."
+         exit 0
+      }
+
+      # Se não existir qualquer seleção, não avançamos.
+      if [[ -z "$v_selected_branches" ]]; then
+         echo "Nenhum ramo selecionado. Operação cancelada."
+         exit 0
+      fi
+
+      # mapfile converte a seleção do fzf num array Bash.
+      mapfile -t v_keep_branches <<< "$v_selected_branches"
+   }
+
+   # ============================================================
+   # Função: identificar ramos locais a eliminar
+   # ============================================================
+   function f_find_branches_to_delete() {
+
+      local v_branch
+      local v_keep_branch
+      local v_keep_found
+
+      v_branches_to_delete=()
+
+      # Percorre todos os ramos locais existentes.
+      for v_branch in "${v_local_branches[@]}"; do
+
+         v_keep_found=false
+
+         # Verifica se o ramo local está na lista selecionada.
+         for v_keep_branch in "${v_keep_branches[@]}"; do
+            if [[ "$v_branch" == "$v_keep_branch" ]]; then
+               v_keep_found=true
+               break
+            fi
+         done
+
+         # Se não estiver selecionado, fica marcado para eliminação.
+         if [[ "$v_keep_found" == false ]]; then
+            v_branches_to_delete+=("$v_branch")
+         fi
+      done
+   }
+
+   # ============================================================
+   # Função: confirmar que o ramo atual será mantido
+   # ============================================================
+   function f_check_current_branch() {
+
+      # branch --show-current devolve o nome do ramo atual.
+      v_current_branch=$(git branch --show-current)
+
+      # Não podemos eliminar o ramo em que estamos atualmente.
+      for v_branch in "${v_keep_branches[@]}"; do
+         if [[ "$v_branch" == "$v_current_branch" ]]; then
+            return 0
+         fi
+      done
+
+      echo "Erro: o ramo atual ($v_current_branch) não foi selecionado."
+      echo "Muda primeiro para outro ramo e executa novamente."
+
+      exit 1
+   }
+
+   # ============================================================
+   # Função: apresentar resumo e pedir confirmação
+   # ============================================================
+   function f_confirm_deletion() {
+
+      if [[ ${#v_branches_to_delete[@]} -eq 0 ]]; then
+         echo "Não existem ramos locais para eliminar."
+         exit 0
+      fi
+
+      echo
+      echo "Ramos locais a manter:"
+      printf '   + %s\n' "${v_keep_branches[@]}"
+
+      echo
+      echo "Ramos locais a eliminar:"
+      printf '   - %s\n' "${v_branches_to_delete[@]}"
+
+      echo
+
+      # read -r lê a confirmação sem interpretar caracteres especiais.
+      # A opção -p apresenta uma mensagem antes de aguardar resposta.
+      # Apenas Y ou y permite continuar.
+      read -r -p "Confirmas a eliminação? [y/N] " v_confirm
+
+      if [[ ! "$v_confirm" =~ ^[Yy]$ ]]; then
+         echo "Operação cancelada."
+         exit 0
+      fi
+   }
+
+   # ============================================================
+   # Função: eliminar ramos locais
+   # ============================================================
+   function f_delete_branches() {
+
+      local v_branch
+
+      for v_branch in "${v_branches_to_delete[@]}"; do
+
+         # branch -d elimina um ramo local apenas se o Git considerar
+         # que as alterações desse ramo já foram integradas (merged).
+         #
+         # Não utilizamos -D porque isso forçaria a eliminação,
+         # podendo perder trabalho que ainda não foi integrado.
+         #
+         # Este comando atua exclusivamente sobre ramos locais.
+         if git branch -d "$v_branch"; then
+            echo "Eliminado: $v_branch"
+         else
+            echo "Não foi possível eliminar: $v_branch"
+            echo "O ramo poderá conter alterações ainda não integradas."
+         fi
+      done
+   }
+
+   # ============================================================
+   # Execução principal
+   # ============================================================
+
+   f_check_dependencies
+
+   f_check_git_repository
+
+   f_fetch_branches
+
+   f_get_remote_branches
+
+   f_get_local_branches
+
+   # Garantir que existem ramos remotos para apresentar.
+   if [[ ${#v_remote_branches[@]} -eq 0 ]]; then
+      echo "Não existem ramos remotos em origin."
+      exit 0
+   fi
+
+   f_select_branches
+
+   f_check_current_branch
+
+   f_find_branches_to_delete
+
+   f_confirm_deletion
+
+   f_delete_branches
+
+   echo
+   echo "Operação concluída!"
+}
 
 
 
@@ -3034,6 +3301,7 @@ elif [ $1 == "," ]; then
    elif [ $2 == "...." ]; then
       # There are branches on the Origin that may not be available locally. So this option Downloads branches from the origin or it hides the locall ones we are not currently working on
       f_talk; echo "uDev: Ver branches da origem e escolher quais desses apresentar localmente"
+      f_pick_n_choose_about_remote_branches_from_the_origin_to_hide_and_show_locally 
 
    elif [ $2 == "h" ]; then
       echo "Help: Telling what options there are for branches"
