@@ -334,7 +334,7 @@ function f_git_commit {
            echo
            echo    " > What is your commit message?"
            echo    " > (leave empty to abort)"  # uDev: save cursor position here to overwrite text "leave empty to abort" 
-     f_c1; read -p " > " v_ans
+     f_c1; read -ep " > " v_ans
      f_rc; echo
    f_talk; echo -n 'git commit -m "'
      f_c1; echo -n               "$v_ans"
@@ -1100,7 +1100,7 @@ function f_new_repo_step_1 {
      f_rc; echo
    f_talk; echo    "New repository name? (blank to cancel)"
 
-           read -p " > " v_name
+           read -ep " > " v_name
 
    # If no name is given, the whole process is aborted
       [[ -z $v_name ]] && echo "Aborted, name is required" && exit 1  # Abortar se o passo anterior nao foi usado pelo utilizador
