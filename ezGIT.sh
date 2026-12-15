@@ -5,6 +5,7 @@ __name__=ezGIT.sh
 __repo_ezGIT__=DRYa-ezGIT
 v_fzf_talk=ezGIT
 
+set +u
 #----------------------------------------------------------------------------
 # Instructions: 1. For instructions: 
 #                  > run in the terminal: `bash ezGIT.sh h` (if not installed)
@@ -1362,7 +1363,7 @@ function f_recreate_main_branch_to_possess_ONLY_the_latest_commit_and_squash_eve
    #   - Será necessário force push para atualizar o GitHub.
    # ============================================================
 
-   set -euo pipefail
+   set -eo pipefail
 
    echo "=== RESET COMPLETO DA BRANCH MAIN ==="
 
@@ -1573,7 +1574,7 @@ function f_correct_remote_branches_URL_from_http_to_https {
 function f_pick_n_choose_about_remote_branches_from_the_origin_to_hide_and_show_locally {
    #!/usr/bin/env bash
 
-   set -euo pipefail
+   set +u -eo pipefail
 
    # ============================================================
    # Função: verificar dependências necessárias
@@ -2425,12 +2426,12 @@ elif [ $1 == "repo" ]; then
       v_list=$(echo -e "$L1 \n\n$L2 \n$L3 \n$L4 \n$L5 \n\n$Lz3" | fzf --no-info --pointer=">" --cycle --prompt="$L0")
 
    # Perceber qual foi a escolha da lista
-      [[ $v_list =~ $Lz3  ]] && echo "$Lz2" && history -s "$Lz2"
-      [[ $v_list =~ "5. " ]] && echo "uDev: $L5" 
-      [[ $v_list =~ "4. " ]] && echo "${__RC_OS__}/" 
-      [[ $v_list =~ "3. " ]] && echo "uDev: $L3" 
-      [[ $v_list =~ "2. " ]] && f_new_repo_step_0
-      [[ $v_list =~ "1. " ]] && echo "Canceled: $Lz2" && history -s "$Lz2"
+      [[   $v_list =~ $Lz3  ]] && echo "$Lz2" && history -s "$Lz2"
+      [[   $v_list =~ "5. " ]] && echo "uDev: $L5" 
+      [[   $v_list =~ "4. " ]] && echo "${__RC_OS__}/" 
+      [[   $v_list =~ "3. " ]] && echo "uDev: $L3" 
+      [[   $v_list =~ "2. " ]] && f_new_repo_step_0
+      [[   $v_list =~ "1. " ]] && echo "Canceled: $Lz2" && history -s "$Lz2"
       unset v_list
     
 
