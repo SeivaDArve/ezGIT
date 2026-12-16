@@ -3178,7 +3178,7 @@ elif [ $1 == "," ]; then
       #     echo
       #     echo "uDev: alterar 'G , . v_ramo' apenas para 'G , ramo'"
 
-      # Usando 'fzf'
+      # Usando 'fzf' para listar os ramos e auxiliar a mudar de ramo
          Lh=$(git branch --show-current)
          Lh=$(echo -e "\nCurrent active branch:\n > $Lh \n ")
          L0="$v_fzf_talk: Navigate to another branch: "
@@ -3191,17 +3191,26 @@ elif [ $1 == "," ]; then
       # Dizer qual o ramo atual
       f_tell_current_branch
 
-   elif [ $2 == "diff" ]; then
-      # Ver as diferencas entre branches
-      git checkout main
-      echo
-      echo "Qual é o ramo do qual quer ver as diferencas?"
-      read -p " > " v_ramo
-      echo
-      #echo "Se juntassemos ambos os ramos num ficheiro de referencia"
-      #echo "A vermelho será representado o que falta ao ramo 'main'"
-      #echo "A verde é o que está..."
-      git diff $v_ramo
+   elif [ $2 == "diff" ] || [ $2 == "d" ]; then
+      # Ver as diferencas entre 2 branches (ramos)
+
+      # Usando 'fzf' para listar os ramos que queremos comparar com o ramo atual
+         Lh0=$(git branch --show-current)
+         Lh=$(echo -e "\nCurrent active branch:\n > $Lh0 \n ")
+         L0="$v_fzf_talk: Choose another branch to compare the differences: "
+         v_ramo=$(git branch --format="%(refname:short)" | fzf --no-info --pointer=">" --cycle --header="$Lh" --prompt="$L0")
+         echo " > $v_ramo"
+
+      if [[ $Lh0 == $v_ramo ]]; then
+         # If the user mentioned the sama branch we are currently in
+         f_talk; echo "You mentioned the exact same branch"
+                 echo ' (It would execute the same as `git diff`)'
+         exit 1
+
+      else
+         # If the user mentioned a different branch we will now compara both
+         git diff $v_ramo
+      fi
 
    elif [ $2 == "-" ]; then
       # Delete a branch
