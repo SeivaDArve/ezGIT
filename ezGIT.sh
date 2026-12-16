@@ -3272,7 +3272,7 @@ elif [ $1 == "," ]; then
    #
    #   uDev: Sempre que 1 ramo seja convergido em 'main', perguntar qual vai ser a versao nova da app que está em main
          
-   elif [ $2 == "all" ] || [ $2 == "A" ]; then
+   elif [ $2 == "all" ] || [ $2 == "A" ] || [ $2 == "a" ]; then
 
       f_talk; echo "Options for branches (uDev)"
               echo "see: https://www.nobledesktop.com/learn/git/git-branches"
