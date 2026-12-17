@@ -3500,7 +3500,7 @@ elif [ $1 == "+1" ]; then
 
    git log --reverse --pretty=%H main | grep -A 1 $(git rev-parse HEAD) | tail -n1 | xargs git checkout 
 
-elif [ $1 == "1" ] || [ $1 == "reset-head" ]; then
+elif [ $1 == "=1" ] || [ $1 == "restore-HEAD" ]; then
    # when you are navigating/exploring/browsing older commits and you are finished, if no changes were applying and there is no need for more navigation, this is the command ends the navigation and brighs back normality
 
    f_greet
