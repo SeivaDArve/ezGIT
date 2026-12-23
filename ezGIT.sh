@@ -3948,6 +3948,11 @@ elif [ $1 == "reset-repo-to-second-commit" ] || [ $1 == "rr2c" ]; then
 
    f_recreate_main_branch_to_possess_ONLY_the_latest_commit_and_squash_everything_previous 
 
+elif [ $1 == "G" ] || [ $1 == "gpg" ]; then
+   # Functions to take extra carefull steps in order not to send any decrypted sensitive information to the web
+   # When given a list os parameters, upload is not possible if all of them are not checked
+   f_talk; echo "Extra steps for GPG (uDev)"
+
 elif [ $1 == "m" ] || [ $1 == "menu" ]; then
    # Menu fzf
 
