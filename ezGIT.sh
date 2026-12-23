@@ -3199,17 +3199,32 @@ elif [ $1 == "," ]; then
          Lh=$(echo -e "\nCurrent active branch:\n > $Lh0 \n ")
          L0="$v_fzf_talk: Choose another branch to compare the differences: "
          v_ramo=$(git branch --format="%(refname:short)" | fzf --no-info --pointer=">" --cycle --header="$Lh" --prompt="$L0")
-         echo " > $v_ramo"
 
-      if [[ $Lh0 == $v_ramo ]]; then
-         # If the user mentioned the sama branch we are currently in
-         f_talk; echo "You mentioned the exact same branch"
-                 echo ' (It would execute the same as `git diff`)'
-         exit 1
+      if [[ -z $v_ramo ]]; then
+        f_talk; echo "No branch choosen" 
 
       else
-         # If the user mentioned a different branch we will now compara both
-         git diff $v_ramo
+         if [[ $Lh0 == $v_ramo ]]; then
+            # If the user mentioned the sama branch we are currently in
+            f_talk; echo "You mentioned the exact same branch"
+                    echo ' (It would execute the same as `git diff`)'
+            exit 1
+
+         else
+            # If the user mentioned a different branch we will now compara both
+            
+            f_greet
+            f_talk; echo "Comparing 2 branches"
+                    echo " > Current Branch: $Lh0"
+                    echo " > Choosen branch: $v_ramo"
+                    echo
+                    echo " Note: 'diff --git c/<original-file-of-current-branch> w/<altered-file-of-choosen-branch>'"
+                    echo
+                    f_anyC
+                    echo
+
+            git diff $v_ramo
+         fi
       fi
 
    elif [ $2 == "-" ]; then
