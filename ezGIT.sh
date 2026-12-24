@@ -2507,43 +2507,62 @@ elif [ $1 == "+" ]; then
 
    # uDev: if $2 is ^ then like 'G + ^' then, git commit staged files
 
-   function f_no_file_found {
-      f_talk; echo "No file name given. "
-              echo " > Insert at least 1 file name."
-      #uDev: If no file is given, do a git diff --staged
-   }
+   function f_git_add_all_arguments_method_01 {
+      # Add-method-1:
 
-   f_greet
-
-   # If arg $2 is empty, ask for one: abort
-      [ -z $2 ] && f_no_file_found && exit 1
-
-   # Bug fix: Add all files except the arg $1 which is '+'
+      # Add all files except the arg $1 which is '+'
       # When git adding files, we want 'G' to add all files input as arguments. 
       # BUT there is one prombem: '+' is the input value that indicates 'git add'. 
       # Therefore, the the second arg '+' is not discarded, then 'git add' will throw an error saying 
       # "there is no such file called '+'. The next line of code lists all arguments starting at 
       # arg $2 wich is '+'
+      
       git add ${*:2}  2>/dev/null  # We are throwing the error messages to /dev/null because we fix it beautifully on the next line
+      v_status=$?
+   }
+
+   function f_git_add_all_arguments_method_02 {
+      # Add-method-2:
+
+      shift
+      git add $@  2>/dev/null
+      v_status=$?
+   }
+
+
+   f_greet
+
+   # Test if no valid file|argument was given
+      if [[ -z $2 ]]; then
+         # The user prompted `G +` without any further argument, so help will be provided (uDev).  Arg $2 is empty, ask for at least one argument and abort.
+         #uDev: If no file is given, do a git diff --staged
+         
+         f_talk; echo "No file name given. "
+                 echo " > Insert at least 1 file name to add to staging area."
+                 echo " > Help: uDev"
+         exit 1
+      fi
+
+
+   # Choose one method to add all arguments to staging area
+     #f_git_add_all_arguments_method_01
+      f_git_add_all_arguments_method_02
 
    # If arg $2 is not a known file: abort
-      if [ $? == "128" ]; then 
+      if [ $v_status == "128" ]; then 
          f_talk; echo "File name not found"
-                 echo "Please add a list of file names correctly"
+                 echo " > Please add a list of file names correctly"
 
          exit 1
       fi
 
    # For each argument given starting at arg 2, list it colorfully
-      for i in ${*:2}; do
+      for i in $@; do
 
          f_talk; echo -n "git add "
            f_c1; echo $i
            f_rc
-
       done
-
-
 
    # Asking if the user wants 'git diff'
             echo
@@ -2554,18 +2573,19 @@ elif [ $1 == "+" ]; then
       f_c2; echo                     "D"
             echo
       
-      v_txt='git diff (staged)' && f_prsD
-      echo
+      v_txt='git diff (staged)' && f_prsD; echo
 
       if [ -z $v_ans ]; then
          f_talk; echo "User did not choose to see differences"
+                 echo
 
       elif [ $v_ans == "d" ] || [ $v_ans == "D" ]; then
          git diff --staged
+         echo
 
       fi
-
-      echo
+   
+   # Proceeding
       f_git_status
       f_git_commit
       f_git_status
