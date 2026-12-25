@@ -1639,8 +1639,8 @@ function f_pick_n_choose_about_remote_branches_from_the_origin_to_hide_and_show_
       # sed remove o prefixo origin/ dos nomes apresentados.
 
       mapfile -t v_remote_branches < <(
-         git for-each-ref --format='%(refname:short)' refs/remotes/origin |
-         grep -v '^origin/HEAD$' |
+         git for-each-ref --format='%(refname:short)' refs/remotes/origin | \
+         grep -v '^origin/HEAD$' | \
          sed 's#^origin/##'
       )
    }
@@ -3310,7 +3310,8 @@ elif [ $1 == "," ]; then
 
    elif [ $2 == "...." ]; then
       # There are branches on the Origin that may not be available locally. So this option Downloads branches from the origin or it hides the locall ones we are not currently working on
-      f_talk; echo "uDev: Ver branches da origem e escolher quais desses apresentar localmente"
+      f_talk; echo "uDev: Ver todos os branches da origem e escolher com precisao apenas quais manter localmente"
+      read -sn1 -t 3
       f_pick_n_choose_about_remote_branches_from_the_origin_to_hide_and_show_locally 
 
    elif [ $2 == "h" ]; then
