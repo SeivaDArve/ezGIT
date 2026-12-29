@@ -2525,7 +2525,7 @@ elif [ $1 == "+" ]; then
       # Add-method-2:
 
       shift
-      git add $@  2>/dev/null
+      git add -v $@  2>/dev/null
       v_status=$?
    }
 
@@ -2543,10 +2543,9 @@ elif [ $1 == "+" ]; then
          exit 1
       fi
 
-
-   # Choose one method to add all arguments to staging area
-     #f_git_add_all_arguments_method_01
-      f_git_add_all_arguments_method_02
+   # Only for instructions: There is the possibility ti choose one method to ignore the first argument and perform actions for all remaining arguments. In this case the action is to mark files to the 'git' staging area
+      #f_git_add_all_arguments_method_01 $@
+      #f_git_add_all_arguments_method_02 $@
 
    # If arg $2 is not a known file: abort
       if [ $v_status == "128" ]; then 
@@ -2557,11 +2556,15 @@ elif [ $1 == "+" ]; then
       fi
 
    # For each argument given starting at arg 2, list it colorfully
-      for i in $@; do
 
+      shift  # Remove 1st argument
+
+      for i in $@; do
          f_talk; echo -n "git add "
            f_c1; echo $i
            f_rc
+
+         git add $i
       done
 
    # Asking if the user wants 'git diff'
